@@ -275,7 +275,8 @@
 
         function loadData() {
             const container = document.getElementById('list-container');
-
+            container.innerHTML = "<div style='text-align:center; padding:20px;'>Memuat data...</div>";
+            
             fetch(SCRIPT_URL)
             .then(res => res.json())
             .then(data => {
@@ -295,10 +296,34 @@
             .catch(() => container.innerHTML = "Gagal memuat data.");
         }
 
+        function loadDataSilent() {
+            const container = document.getElementById('list-container');
+
+            fetch(SCRIPT_URL)
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    container.innerHTML = data.map(h => `
+                        <div class="list-item">
+                            <div class="list-info">
+                                <h4>${h.nama}</h4>
+                                <p>ID: ${h.id}</p>
+                        </div>
+                            <div style="text-align:right">
+                                <span class="badge">HADIR</span>
+                                <p style="font-size:10px; margin-top:5px; color:#94a3b8;">${h.waktu}</p>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            })
+            .catch(err => console.log("Gagal sinkron otomatis"));
+        }
         // Jalankan scanner pertama kali
         initScanner();
     </script>
 </body>
 
 </html>
+
 
