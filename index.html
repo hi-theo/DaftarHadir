@@ -205,6 +205,7 @@
     <script>
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyxJqu-m9XgYEwiB9uE3p2DpKbf3RmkVynuMXcPjTR5Uo4Dhri6SVdbKFKxaIx5jQOo8g/exec";
         let scanner = null;
+        let autoRefreshTimer = null;
 
         async function move(id) {
             // UI Navigasi
@@ -213,6 +214,8 @@
             document.getElementById(id).classList.add('aktif-hal');
             document.getElementById('n-' + id).classList.add('aktif-nav');
 
+            clearInterval(autoRefreshTimer);
+            
             // Logika Kamera
             if (id === 'hal-scan') {
                 initScanner();
@@ -223,8 +226,16 @@
                 }
             }
 
-            // Logika Riwayat
-            if (id === 'hal-list') loadData();
+            if (id === 'hal-list') {
+                loadData(); // Load pertama kali
+        
+                // Cek data ke Google Sheets otomatis setiap 5 detik
+                autoRefreshTimer = setInterval(() => {
+                console.log("Mengecek data baru...");
+                loadDataSilent(); 
+                }, 5000); 
+            }
+            
         }
 
         function initScanner() {
@@ -264,7 +275,6 @@
 
         function loadData() {
             const container = document.getElementById('list-container');
-            container.innerHTML = "<p style='text-align:center'>Memuat data cloud...</p>";
 
             fetch(SCRIPT_URL)
             .then(res => res.json())
@@ -291,3 +301,4 @@
 </body>
 
 </html>
+
