@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library QR-Attend</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --success: #10b981;
+            --bg: #f8fafc;
+            --text: #1e293b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Navigasi Bawah Modern */
+        nav {
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            z-index: 100;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: #94a3b8;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            flex: 1;
+            transition: 0.3s;
+        }
+
+        nav a.aktif-nav {
+            color: var(--primary);
+        }
+
+        nav a span {
+            display: block;
+            font-size: 20px;
+            margin-bottom: 2px;
+        }
+
+        /* Kontainer Utama */
+        .app-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            padding-bottom: 80px; /* Jarak untuk nav */
+        }
+
+        .header {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin: 0;
+            color: var(--primary);
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .card.aktif-hal { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Input & Button */
+        .form-group { text-align: left; margin-bottom: 15px; }
+        label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 5px; }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:active { transform: scale(0.98); background: var(--primary-dark); }
+
+        /* Scanner */
+        #reader {
+            width: 100% !important;
+            border: none !important;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        #qr-output {
+            margin: 20px auto;
+            padding: 15px;
+            background: white;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            display: inline-block;
+        }
+
+        /* Tabel Riwayat */
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .list-item:last-child { border: none; }
+        .list-info h4 { margin: 0; font-size: 16px; }
+        .list-info p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+        .badge { background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">
+            <p style="margin:0; font-size: 12px; color: #64748b; font-weight: 600;">E-LIBRARY SYSTEM</p>
+            <h1>Perpustakaan Kita</h1>
+        </div>
+
+        <div id="hal-scan" class="card aktif-hal">
+            <h3 style="margin-top:0">Pindai Kartu Anggota</h3>
+            <div id="reader"></div>
+            <div id="status-scan" style="margin-top:15px; text-align:center; font-weight:600; color:var(--success)">
+                Siap memindai...
+            </div>
+        </div>
+
+        <div id="hal-buat" class="card">
+            <h3 style="margin-top:0">Registrasi Anggota</h3>
+            <div class="form-group">
+                <label>Nomor Induk / ID</label>
+                <input type="text" id="id-input" placeholder="Contoh: 2024001">
+            </div>
+            <div class="form-group">
+                <label>Nama Lengkap</label>
+                <input type="text" id="nama-input" placeholder="Masukkan nama siswa">
+            </div>
+            <button onclick="generateQR()">Simpan & Buat Kode QR</button>
+            <center>
+                <div id="qr-output"></div>
+                <p id="label-qr" style="font-size: 14px; font-weight: 600;"></p>
+            </center>
+        </div>
+
+        <div id="hal-list" class="card">
+            <h3 style="margin-top:0">Riwayat Pengunjung</h3>
+            <div id="list-container">
+                </div>
+        </div>
+    </div>
+
+    <nav>
+        <a onclick="move('hal-scan')" id="n-hal-scan" class="aktif-nav"><span>📷</span>Scan</a>
+        <a onclick="move('hal-buat')" id="n-hal-buat"><span>👤</span>Daftar</a>
+        <a onclick="move('hal-list')" id="n-hal-list"><span>📜</span>Riwayat</a>
+    </nav>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyxJqu-m9XgYEwiB9uE3p2DpKbf3RmkVynuMXcPjTR5Uo4Dhri6SVdbKFKxaIx5jQOo8g/exec";
+        let scanner = null;
+
+        async function move(id) {
+            // UI Navigasi
+            document.querySelectorAll('.card').forEach(c => c.classList.remove('aktif-hal'));
+            document.querySelectorAll('nav a').forEach(a => a.classList.remove('aktif-nav'));
+            document.getElementById(id).classList.add('aktif-hal');
+            document.getElementById('n-' + id).classList.add('aktif-nav');
+
+            // Logika Kamera
+            if (id === 'hal-scan') {
+                initScanner();
+            } else {
+                if (scanner) {
+                    await scanner.clear();
+                    scanner = null;
+                }
+            }
+
+            // Logika Riwayat
+            if (id === 'hal-list') loadData();
+        }
+
+        function initScanner() {
+            if (!scanner) {
+                scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+                scanner.render(onScanSuccess);
+            }
+        }
+
+        function generateQR() {
+            const id = document.getElementById('id-input').value;
+            const nama = document.getElementById('nama-input').value;
+            const out = document.getElementById('qr-output');
+            if(!id || !nama) return alert("Mohon lengkapi data!");
+            
+            out.innerHTML = "";
+            new QRCode(out, { text: id + "|" + nama, width: 180, height: 180 });
+            document.getElementById('label-qr').innerText = nama;
+        }
+
+        function onScanSuccess(text) {
+            const [id, nama] = text.split('|');
+            document.getElementById('status-scan').innerText = "✅ Tercatat: " + (nama || "Anggota");
+
+            fetch(SCRIPT_URL, {
+                method: "POST",
+                mode: "no-cors",
+                body: JSON.stringify({ id: id, nama: nama || "Tamu" })
+            });
+
+            scanner.pause();
+            setTimeout(() => { 
+                scanner.resume(); 
+                document.getElementById('status-scan').innerText = "Siap memindai...";
+            }, 3000);
+        }
+
+        function loadData() {
+            const container = document.getElementById('list-container');
+            container.innerHTML = "<p style='text-align:center'>Memuat data cloud...</p>";
+
+            fetch(SCRIPT_URL)
+            .then(res => res.json())
+            .then(data => {
+                container.innerHTML = data.map(h => `
+                    <div class="list-item">
+                        <div class="list-info">
+                            <h4>${h.nama}</h4>
+                            <p>ID: ${h.id}</p>
+                        </div>
+                        <div style="text-align:right">
+                            <span class="badge">HADIR</span>
+                            <p style="font-size:10px; margin-top:5px; color:#94a3b8;">${h.waktu}</p>
+                        </div>
+                    </div>
+                `).join('');
+            })
+            .catch(() => container.innerHTML = "Gagal memuat data.");
+        }
+
+        // Jalankan scanner pertama kali
+        initScanner();
+    </script>
+</body>
+</html>
